@@ -1,0 +1,7 @@
+version: 1
+id: gtl-event-paddock-run
+name: Finishers Sprint
+races:
+  - {laps: 1, courses: [gt2-mini]}
+retail:
+  requires_finish: gtl-event-hills-cup

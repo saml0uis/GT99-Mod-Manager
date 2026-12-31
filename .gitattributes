@@ -1,0 +1,10 @@
+# Stable source checkout. Leave byte-pinned and directly packaged inputs untouched.
+* text=auto eol=lf
+LICENSE -text
+*.yaml -text
+benchmarks/** -text
+tools/gt99-compat/src/classes.txt -text
+tools/gt99-compat/src/yaml/groups.json -text
+
+README.md -text
+tools/gt99-compat/manager/Notices/** -text

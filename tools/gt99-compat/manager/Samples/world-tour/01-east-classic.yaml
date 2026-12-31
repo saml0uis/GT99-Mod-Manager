@@ -1,0 +1,6 @@
+version: 1
+id: gtl-event-east-classic
+name: East Classic
+races:
+  - laps: 1
+    courses: [gt1-short]

@@ -1,0 +1,7 @@
+version: 1
+name: Touring Cup
+values:
+  format: single
+  opponents: {level: b, grid: 6, pace_s: [115, 135], apart: true}
+  pays: [4500, 2100, 1200, 700, 400, 200]
+  part_tier: 1

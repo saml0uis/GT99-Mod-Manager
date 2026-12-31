@@ -1,0 +1,6 @@
+version: 1
+name: World Tour
+values:
+  format: single
+  opponents: {level: a, grid: 6, pace_s: [102, 116], apart: true}
+  pays: [4000, 1500, 1100, 500, 300, 200]

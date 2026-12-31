@@ -1,0 +1,7 @@
+version: 1
+id: gtl-event-laguna-club
+name: Laguna Club
+races:
+  - laps: 1
+    courses: [gt2-laguna]
+prize: {cars: [gt2-brmcn], when: win}

@@ -1,0 +1,6 @@
+version: 1
+id: gtl-event-east-return
+name: East Return
+races:
+  - laps: 1
+    courses: [gt4-grandvalley-east]

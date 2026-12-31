@@ -1,0 +1,12 @@
+version: 1
+id: gtl-event-ladder-final
+name: Factory Invitational
+opponents: {grid: 10}
+races:
+  - {laps: 1, courses: [gt2-laguna]}
+retail:
+  requires_win: gtl-event-ladder-intro
+  ai:
+    class: factory
+    kg: {min: 850, target: 1150, max: 1450}
+    tires_exact: hard

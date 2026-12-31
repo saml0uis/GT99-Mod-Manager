@@ -1,0 +1,6 @@
+version: 1
+name: Club Cup
+values:
+  format: single
+  opponents: {level: a, grid: 6, pace_s: [105, 118], apart: true}
+  pays: [3500, 1400, 800, 500, 300, 200]

@@ -1,0 +1,14 @@
+version: 1
+id: gtl-event-valley-run
+name: Valley Run
+format: single
+opponents:
+  level: b
+  grid: 6
+  pace_s: [130, 143]
+  apart: true
+races:
+  - laps: 1
+    courses: [gt2-short]
+pays: [3200, 1500, 900, 600, 300, 150]
+part_tier: 1

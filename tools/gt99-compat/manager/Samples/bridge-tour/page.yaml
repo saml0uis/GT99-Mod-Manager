@@ -1,0 +1,6 @@
+version: 1
+name: Bridge Tour
+values:
+  format: single
+  opponents: {grid: 6, level: b, pace_s: [120, 140], apart: true}
+  pays: [3000, 1500, 900, 600, 300, 150]

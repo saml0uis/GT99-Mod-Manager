@@ -1,0 +1,6 @@
+version: 1
+id: gtl-event-apricot-run
+name: Apricot Run
+races:
+  - laps: 1
+    courses: [gt3-apricot]

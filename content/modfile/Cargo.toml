@@ -1,0 +1,20 @@
+[package]
+name = "modfile"
+description = "A player's mod folder: the files Export writes and Check reads (mod.txt, specs.txt, paints.txt, PNG textures, glTF binary models), and the Edit between a folder and a fresh export. Knows records, no disc and no title code."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+ovol.workspace = true
+png.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+# a mod file (.gtmod) is a zip: members another program packed are unpacked with this
+miniz_oxide.workspace = true
+# BC1 / BC4 / BC7 blocks (GT3, GT4) decoded to RGBA8 for the PNG a player paints; the workspace's pin, decoders only.
+block_compression.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,23 @@
+{
+  "format": "gt99-manager/package-1",
+  "id": "demo.smooth-text",
+  "version": "1.0.0",
+  "kind": "managed-data",
+  "category": "cosmetic",
+  "managerApi": 1,
+  "name": "Smooth Text",
+  "description": "Use smooth menu lettering instead of pixel text.",
+  "target": "windows-0.9.3",
+  "recipe": "menu-text/1",
+  "provides": [
+    "menu.text/1"
+  ],
+  "requires": [],
+  "conflicts": [],
+  "actions": [
+    {
+      "type": "settings",
+      "schema": "text-style/1"
+    }
+  ]
+}

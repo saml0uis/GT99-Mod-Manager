@@ -1,0 +1,15 @@
+version: 1
+id: gtl-event-ladder-cup
+name: Sunday Championship
+format: series
+races:
+  - {laps: 1, courses: [gt2-short]}
+  - {laps: 2, courses: [gt2-autumn]}
+title_bonus: 9000
+prize: {cars: [gt2-brmcn], when: series_win}
+retail:
+  ai:
+    class: road
+    games: [gt2]
+    ps: {min: 60, target: 110, max: 140}
+    tires_exact: hard

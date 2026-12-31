@@ -1,0 +1,16 @@
+version: 1
+id: gtl-event-club-invitational
+name: Winners Invitational
+opponents: {grid: 8}
+entry: {weight_kg: {min: 600, max: 1900}}
+races:
+  - laps: 1
+    courses: [gt2-autumn]
+retail:
+  requires_win: gtl-event-club-opener
+  ai:
+    games: [gt2]
+    class: road
+    ps: {min: 200, target: 280, max: 380}
+    tires_exact: sports
+    allow_duplicates: true

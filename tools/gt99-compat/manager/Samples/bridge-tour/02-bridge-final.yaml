@@ -1,0 +1,17 @@
+version: 1
+id: gtl-event-bridge-final
+name: Finale
+format: series
+races:
+  - {courses: [gt3-apricot], laps: 1}
+  - {courses: [gt4-grandvalley-east], laps: 1}
+points: [13, 7, 4]
+title_bonus: 9000
+retail:
+  requires_win: gtl-event-bridge-open
+  ai:
+    class: road
+    games: [gt1, gt2]
+    kg: {min: 500, target: 1100, max: 1900}
+    cars: [gt1-car-002, gt2-n2pvn, gt2-m2m7n, gt2-t2trn, gt2-n2mtn, gt2-fcx8n]
+    tires_exact: hard

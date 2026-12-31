@@ -1,0 +1,45 @@
+[workspace]
+resolver = "3"
+members = ["tools/gt99-compat", "content/event-pack", "content/ovol", "content/ovol/derive", "content/modfile", "content/assets"]
+default-members = ["tools/gt99-compat"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.92"
+publish = false
+
+[workspace.dependencies]
+sha2 = "=0.10.9"
+zstd = { version = "=0.13.3", default-features = false }
+xxhash-rust = { version = "=0.8.15", features = ["xxh3"] }
+serde_json = "=1.0.151"
+serde = { version = "=1.0.229", features = ["derive"] }
+serde-saphyr = { version = "=3.1.0", default-features = false, features = ["deserialize"] }
+block_compression = { version = "=0.11.0", default-features = false, features = ["bc15", "bc7"] }
+proc-macro2 = "=1.0.107"
+quote = "=1.0.47"
+syn = "=2.0.119"
+miniz_oxide = "=0.8.9"
+png = "=0.18.1"
+libm = "=0.2.16"
+ovol = { path = "content/ovol" }
+ovol-derive = { path = "content/ovol/derive" }
+modfile = { path = "content/modfile" }
+event-pack = { path = "content/event-pack" }
+assets = { path = "content/assets" }
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+unused_must_use = "deny"
+
+[workspace.lints.clippy]
+
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+debug = "line-tables-only"

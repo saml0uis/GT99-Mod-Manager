@@ -1,0 +1,22 @@
+version: 1
+id: gtl-event-lightweight-classic
+name: Lightweight Classic
+format: single
+opponents: {level: b, grid: 12, pace_s: [113, 132], apart: true}
+entry:
+  weight_kg: {max: 1300}
+races:
+  - {laps: 2, courses: [gt2-short]}
+pays: [5800, 3000, 2000, 900, 500, 250]
+part_tier: 2
+retail:
+  tires_exact: sports
+  ai:
+    games: [gt2]
+    class: road
+    body: {style: Coupe}
+    ps: {min: 145, target: 211, max: 259}
+    kg: {min: 800, target: 983, max: 1170}
+    tires_exact: hard
+    allow_duplicates: false
+    seed: 2

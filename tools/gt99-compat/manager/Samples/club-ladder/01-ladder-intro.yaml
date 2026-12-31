@@ -1,0 +1,5 @@
+version: 1
+id: gtl-event-ladder-intro
+name: First Steps
+races:
+  - {laps: 1, courses: [gt2-short]}

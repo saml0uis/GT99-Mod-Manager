@@ -1,0 +1,17 @@
+version: 1
+id: gtl-event-club-opener
+name: Racing Modification Trophy
+opponents:
+  grid: 16
+races:
+  - laps: 1
+    courses: [gt2-short]
+# This affects only the fifteen rivals. The player can enter in any car.
+retail:
+  ai:
+    games: [gt2]
+    class: rm
+    ps: {min: 160, target: 230, max: 300}
+    kg: {min: 700, target: 950, max: 1200}
+    tires_exact: hard
+    allow_duplicates: false

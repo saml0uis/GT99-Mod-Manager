@@ -1,0 +1,18 @@
+version: 1
+id: gtl-event-bridge-open
+name: Autumn Sprint
+races:
+  - {courses: [gt1-autumn], laps: 1}
+entry:
+  cars: [gt3-am0006, gt2-h2cnr]
+  weight_kg: {max: 2000}
+prize: {cars: [gt4-acra0001], when: win}
+retail:
+  ai:
+    class: road
+    games: [gt1, gt2, gt3, gt4]
+    ps: {min: 50, target: 110, max: 180}
+    tires_exact: hard
+    pins:
+      - {slot: 1, car: gt1-car-002, kit: fit-b309242d1e9543b44f6ed1db}
+

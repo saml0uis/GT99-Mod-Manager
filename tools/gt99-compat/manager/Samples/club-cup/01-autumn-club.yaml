@@ -1,0 +1,7 @@
+version: 1
+id: gtl-event-autumn-club
+name: Autumn Club
+entry: {weight_kg: {min: 800, max: 1800}}
+races:
+  - laps: 1
+    courses: [gt2-autumn]

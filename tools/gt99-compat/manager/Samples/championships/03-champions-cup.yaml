@@ -1,0 +1,11 @@
+version: 1
+id: gtl-event-champions-cup
+name: Champions Cup
+format: series
+# Omitting points keeps the game's scoring table.
+races:
+  - {laps: 1, courses: [gt2-short]}
+  - {laps: 1, courses: [gt2-laguna]}
+title_bonus: 11500
+retail:
+  requires_win: gtl-event-hills-cup

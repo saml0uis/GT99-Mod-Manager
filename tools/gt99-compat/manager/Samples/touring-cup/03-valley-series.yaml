@@ -1,0 +1,11 @@
+version: 1
+id: gtl-event-valley-series
+name: Valley Championship
+format: series
+races:
+  - laps: 1
+    courses: [gt2-short]
+  - laps: 1
+    courses: [gt2-mini]
+title_bonus: 12000
+prize: {when: series_win, cars: [gt2-brmcn]}

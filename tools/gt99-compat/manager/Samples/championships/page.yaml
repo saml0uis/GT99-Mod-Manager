@@ -1,0 +1,7 @@
+version: 1
+name: Cup Weekend
+values:
+  format: single
+  opponents: {grid: 6, level: b, pace_s: [130, 143]}
+  pays: [3200, 1500, 900, 600, 300, 150]
+  part_tier: 1
