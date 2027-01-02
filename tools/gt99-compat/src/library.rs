@@ -170,12 +170,8 @@ fn package(root: &Path, path: &Path, row: &mut Value) -> Result<()> {
 }
 
 pub fn scan(root: &Path) -> Result<()> {
-    let image = read(&root.join("game.exe"), 240 << 20)?;
-    if rims::needs_import(root,&image)? {
-        // Import-only state. No operation is allowed to trust an unverified image.
-        println!("{}",json!({"recoverPackage":true,"issue":"Import the separate GT Auto Rims .gtmod in Mods to verify the existing installation.","titles":[],"packs":[],"version":"Package required","digest":hex(&image)}));
-        return Ok(());
-    }
+    let image=wings::base(root)?;
+    let image_digest=if wings::active(root)?{hex(&read(&root.join("game.exe"),240<<20)?)}else{hex(&image)};
     let shop = rims::info(root, &image)?;
     let digest = fingerprint_of(root, &shop)?;
     let patched = digest != STOCK;
@@ -239,7 +235,7 @@ pub fn scan(root: &Path) -> Result<()> {
     }
     println!(
         "{}",
-        json!({"modified":configured||patched||shop["active"]==true,"patched":patched,"digest":hex(&image),"version":version,"earlier":matches!(digest.as_str(), INSTALLED | compatibility::FIRST_PATCH),"repair":repair,"titles":titles,"packs":rows,"jsonCount":files.len(),
+        json!({"modified":configured||patched||shop["active"]==true,"patched":patched,"digest":image_digest,"version":version,"earlier":matches!(digest.as_str(), INSTALLED | compatibility::FIRST_PATCH),"repair":repair,"titles":titles,"packs":rows,"jsonCount":files.len(),
         "issue":Value::Null})
     );
     Ok(())

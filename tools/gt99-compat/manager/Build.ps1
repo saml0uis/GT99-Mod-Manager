@@ -27,11 +27,13 @@ if ($LASTEXITCODE) {throw 'Use the matching GT99LAB benchmark sources and an emp
 $hash = (Get-FileHash -LiteralPath "$support/gt99-compat.exe").Hash
 $pin = Join-Path $env:TEMP ("gt99-" + [guid]::NewGuid().ToString('N') + '.cs')
 try {
-    Set-Content -LiteralPath $pin -Encoding ASCII -Value ('[assembly:System.Reflection.AssemblyProduct("GT99 Mod Manager")][assembly:System.Reflection.AssemblyInformationalVersion("0.3.0-rc.1")][assembly:System.Reflection.AssemblyFileVersion("0.3.0.6")] static class BuildPin { internal const string Adapter = "' + $hash + '"; }')
+    Set-Content -LiteralPath $pin -Encoding ASCII -Value ('[assembly:System.Reflection.AssemblyProduct("GT99 Mod Manager")][assembly:System.Reflection.AssemblyInformationalVersion("0.3.0-rc.2")][assembly:System.Reflection.AssemblyFileVersion("0.3.0.8")] static class BuildPin { internal const string Adapter = "' + $hash + '"; }')
     & $compiler @flags /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 /nowarn:0649 /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Web.Extensions.dll "/out:$homeDir\GT99 Mod Manager.exe" "$PSScriptRoot\Bridge.cs" "$PSScriptRoot\Manager.cs" "$PSScriptRoot\Editor.cs" "$PSScriptRoot\EventForms.cs" "$PSScriptRoot\Rivals.cs" "$PSScriptRoot\Compatibility.cs" $pin
     if ($LASTEXITCODE) {throw "csc exited $LASTEXITCODE"}
 } finally {
     Remove-Item -LiteralPath $pin -ErrorAction SilentlyContinue
 }
 
-Copy-Item -LiteralPath (Join-Path $PSScriptRoot '..\..\..\README.md') -Destination $homeDir
+$readme = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\..\..\README.md') -Encoding UTF8 -Raw
+$readme = $readme -replace ' \[Get the Windows ZIP\].*?sha256\)\.', ''
+[IO.File]::WriteAllText((Join-Path $homeDir 'README.md'),$readme.Replace("`r`n","`n"),[Text.UTF8Encoding]::new($false))

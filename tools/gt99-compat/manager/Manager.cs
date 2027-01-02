@@ -89,7 +89,7 @@ sealed partial class Manager : Form {
         SuspendLayout();
         AutoScaleDimensions = new SizeF(96,96);
         AutoScaleMode = AutoScaleMode.Dpi;
-        Text="GT99 Mod Manager   /   0.3.0   /   Release candidate 1";
+        Text="GT99 Mod Manager   /   0.3.0-rc.2";
         StartPosition=FormStartPosition.CenterScreen;
         MinimumSize=new Size(480,344);
         ClientSize=new Size(962,614);
@@ -204,7 +204,6 @@ sealed partial class Manager : Form {
         eventsTab.ForeColor=events?Teal:Ink;
         modsTab.BackColor=events?Paper:Mint;
         modsTab.ForeColor=events?Ink:Teal;
-        if(lib!=null&&lib.recoverPackage)add.Enabled=!events&&!busy;
         add.Text=events?"Import YAML":"+   Add mod";
         create.Visible=events;
         add.Left=events?create.Right+10: create.Left;
@@ -270,7 +269,6 @@ sealed partial class Manager : Form {
         UseWaitCursor=active;
         bool known=lib!=null, ready=known&&!active&&lib.issue==null;
         play.Enabled=create.Enabled=add.Enabled=lookup.Enabled=ready&&!lib.repair;
-        if(known&&lib.recoverPackage&&!active)add.Enabled=!eventsView;
         create.BackColor=create.Enabled?Ink:Paper;
         play.BackColor=play.Enabled?Accent:Paper;
         restore.Visible=known&&lib.modified;
@@ -307,16 +305,10 @@ sealed partial class Manager : Form {
         design.Enabled=design.Visible&&!busy&&lib.issue==null;
         if(unstage.Visible){unstage.Text="Disable";unstage.Left=edit.Left;unstage.Width=edit.Width;}
         byline.Text=subtitle.Text=description.Text=info.Text=help.Text="";
-        if(valid&&lib.recoverPackage){
-            title.Text="Import the matching package";
-            subtitle.Text="Verification pending";
-            description.Text=lib.issue;
-            help.Text="Use Add mod with the package for this manager version. Editing is paused until verified.";
-            label="PACKAGE REQUIRED";color=Amber;
-        }else if(!ready || p==null){
+        if(!ready || p==null){
             title.Text=repair?"Event reader needs repair":valid?(eventsView?"Add your first event":"Add your first mod"):String.IsNullOrEmpty(root)?"Connect your game":"Check this installation";
             subtitle.Text=repair?"Restore the original game first.":valid?(eventsView?"Import a YAML event or create a page":"Managed packages, cars and tracks"):"Windows retail release 0.9.3";
-            description.Text=repair?"Reader is missing or has changed.":valid?(eventsView?"Choose New page or import a YAML event or page.yaml.":"Use Add mod to import a .gtmod package."):"Select the game.exe in your installed game folder.";
+            description.Text=repair?"Reader is missing or has changed.":valid?(eventsView?"Choose New page or import a YAML event or page.yaml.":"Mods are optional. Add a .gtmod package here or open Events to work with YAML."):"Select the game.exe in your installed game folder.";
             info.Text=repair?"The original backup is verified. Review any unexpected Reader files before enabling event support again.":valid?(eventsView?"Your editable copy stays in EVENTS.":"Open Library → Mods in GT99 to check, install or remove a car or track."):"The manager checks the game before you make changes. Car and track mods use the built-in installer.";
             help.Text=repair?"Your saves and packages stay in place.":valid?"Adding a file leaves game.exe unchanged.":
                 String.IsNullOrEmpty(root)?"You can keep launching the game as usual.":"Open Details for the check result. No files were changed.";
@@ -329,7 +321,7 @@ sealed partial class Manager : Form {
             description.Text=p.kind=="blocked"?"Open Details for the complete check.":p.description??"Review the details before continuing.";
             info.Text=p.info??p.reason;
             if(p.kind=="managed"){
-                byline.Text="v"+p.version+"    /    "+p.required;
+                byline.Text=(p.version=="local"?"Installed":("v"+p.version))+"    /    "+p.required;
                 label=p.reason!=null?"NEEDS ATTENTION":p.staged?"ENABLED":"AVAILABLE";
                 help.Text=p.reason??(p.stale?"Update available. Review before refreshing.":p.staged?"Enabled for the next game launch.":"Review changes before enabling.");
                 if(p.reason!=null||p.stale){color=Amber;fill=Paper;}
@@ -382,15 +374,14 @@ sealed partial class Manager : Form {
             var result=await Task.Run(()=>Bridge.Scan(root));
             lib=result;
             if(lib.gameOpen) WatchGameExit(lib,root);
-            if(lib.recoverPackage)eventsView=false;
             var target=lib.packs.FirstOrDefault(p=>String.Equals(p.path,focus,StringComparison.OrdinalIgnoreCase));
             ShowTab(target!=null?IsEvent(target):eventsView,focus);
-            build.Text="GT99   0.9.3     /     "+(lib.recoverPackage?"Package required":lib.repair?"Repair needed":lib.modified?"Managed":"Original");
+            build.Text="GT99   0.9.3     /     "+(lib.repair?"Repair needed":lib.modified?"Managed":"Original");
             installed.Text=lib.titles.Length==0?"No titles detected":String.Join(" · ",lib.titles)+(lib.titles.Length==1?" detected":"");
-            tips.SetToolTip(build,lib.recoverPackage?lib.issue:"Verified game.exe SHA-256\n"+lib.digest+"\nOpen Details for the full installation check.");
+            tips.SetToolTip(build,"Verified game.exe SHA-256\n"+lib.digest+"\nOpen Details for the full installation check.");
             string migration=lib.repair?"Reader missing or changed. Restore original before enabling again.":
                 lib.earlier?"Earlier event support verified. To upgrade, restore original and review the event patch again. Keep EVENTS.":null;
-            Say(lib.issue??message??migration??(lib.modified?"Enabled changes are available when you start game.exe.":"Verified original. Select a package to review its details."),lib.issue!=null);
+            Say(lib.issue??message??migration??(lib.modified?"Enabled changes are available when you start game.exe.":"Ready. You can use Events or add optional packages under Mods."),lib.issue!=null);
             try{
                 Directory.CreateDirectory(Path.GetDirectoryName(Remember));
                 File.WriteAllText(Remember,root);
@@ -468,7 +459,6 @@ sealed partial class Manager : Form {
             if(!File.Exists(file)){Say("Choose a folder containing page.yaml and numbered events.",true);return;}
             name=Path.Combine(Path.GetFileName(Path.GetDirectoryName(file)),name);
         }
-        if(lib!=null&&lib.recoverPackage&&!mod)return;
         if(!mod){
             Busy(true,"Checking installed dependencies…");
             string failure=null;

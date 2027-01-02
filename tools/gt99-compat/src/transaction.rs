@@ -18,6 +18,9 @@ pub fn lock(root: &Path) -> Result<fs::File> {
         .open(path)?)
 }
 pub fn commit(root: &Path, old: &str, image: &[u8]) -> Result<()> {
+    wings::commit(root,old,image)
+}
+pub fn publish(root:&Path,old:&str,image:&[u8])->Result<()>{
     let target = root.join("game.exe");
     let home = root.join("GT99Manager");
     guard(&home)?;

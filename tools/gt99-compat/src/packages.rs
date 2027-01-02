@@ -38,6 +38,7 @@ struct Descriptor {
     conflicts: Vec<Need>,
     actions: Vec<Action>,
 }
+const WINGS: &str="rear-wing-shop/1";
 const WHEEL: &str = "wheel-shop/3";
 const TEXT: &str = "menu-text/1";
 fn simple(s: &str, limit: usize) -> bool {
@@ -74,6 +75,7 @@ fn parse(raw: &[u8], reviewed: bool) -> Result<Descriptor> {
         return Err("Unsupported package schema, identity or target.".into());
     }
     match d.recipe.as_str() {
+        WINGS if reviewed && d.kind=="managed-logic" && d.id=="gt99.manager.wings"=>{}
         WHEEL if reviewed && d.kind == "managed-logic" && d.id == "gt99.manager.rims" => {}
         TEXT if d.kind == "managed-data"
             && d.provides == ["menu.text/1"]
@@ -118,7 +120,7 @@ fn descriptor(path: &Path) -> Result<Option<Descriptor>> {
         return Ok(None);
     }
     let bytes = read(path, rims::LIMIT)?;
-    if hex(&bytes) == rims::approved() {
+    if hex(&bytes)==wings::approved() || hex(&bytes) == rims::approved() {
         let mut members = modfile::pack::reviewed_members(&bytes)?;
         let raw = members
             .remove("manifest.json")
@@ -180,7 +182,7 @@ pub fn import(root: &Path, path: &Path) -> Result<Option<PathBuf>> {
         }
     }
     let data = read(path, rims::LIMIT)?;
-    if (d.recipe == WHEEL) != (hex(&data) == rims::approved()) {
+    if (d.recipe==WINGS)!=(hex(&data)==wings::approved()) || (d.recipe == WHEEL) != (hex(&data) == rims::approved()) {
         return Err("Package changed during import".into());
     }
     space(root, data.len() as u64)?;
@@ -236,6 +238,7 @@ fn capabilities(root: &Path, shop: &Value, events: bool) -> Result<BTreeSet<Stri
     if events {
         have.insert("career.events/playback-2".into());
     }
+    if wings::active(root)? {have.insert("gtauto.wings/1".into());}
     if shop["active"] == true {
         have.insert("gtauto.rims/3".into());
     }
@@ -266,6 +269,25 @@ fn reason(d: &Descriptor, have: &BTreeSet<String>, on: bool, style: &str) -> Opt
     }
     None
 }
+// A missing archive affects only its own install/refresh actions. These
+// descriptors are for an already verified layer and can only turn it off.
+// Their identity and text come from the two reviewed manifests, never a receipt.
+fn detached<'a>(active: &BTreeSet<String>, loaded: impl Iterator<Item=&'a Descriptor>) -> Result<Vec<Descriptor>> {
+    let mut present = BTreeSet::new();
+    for d in loaded {present.insert(d.recipe.as_str());}
+    let mut rows=Vec::new();
+    for (recipe, capability, raw) in [
+        (WHEEL,"gtauto.rims/3",include_bytes!("recovery-rims.json").as_slice()),
+        (WINGS,"gtauto.wings/1",include_bytes!("recovery-wings.json").as_slice())
+    ] {
+        if active.contains(capability) && !present.contains(recipe) {
+            let mut d=parse(raw,true)?;
+            d.actions.clear();
+            rows.push(d);
+        }
+    }
+    Ok(rows)
+}
 pub fn rows(root: &Path, shop: &Value, events: bool, out: &mut Vec<Value>) -> Result<bool> {
     let have = capabilities(root, shop, events)?;
     let (owner, style) = settings(root)?;
@@ -276,7 +298,13 @@ pub fn rows(root: &Path, shop: &Value, events: bool, out: &mut Vec<Value>) -> Re
             (p, d)
         })
         .collect();
-    let mut found = false;
+    for d in detached(&have,items.iter().filter_map(|(_,r)|r.as_ref().ok()?.as_ref()))? {
+        out.push(json!({"kind":"managed","name":d.name,"id":d.id,"path":store(root).join(&d.id),
+            "version":"local","required":"Local installation","title":"Enabled • archive missing",
+            "description":"The installed extension was verified. You can disable it now. Other mods and Events remain available.",
+            "info":"Use Add mod to import its matching .gtmod before refreshing or enabling it again.",
+            "staged":true,"stale":false,"output":""}));
+    }
     for (p, entry) in &items {
         let d = match entry {
             Ok(Some(d))
@@ -294,12 +322,11 @@ pub fn rows(root: &Path, shop: &Value, events: bool, out: &mut Vec<Value>) -> Re
             }
         };
         let wheel = d.recipe == WHEEL;
-        let on = if wheel {
+        let on = if d.recipe==WINGS {have.contains("gtauto.wings/1")}else if wheel {
             shop["active"] == true
         } else {
             owner == d.id
         };
-        found |= wheel;
         let stale = wheel && rims::stale(root, shop);
         let blocked = reason(d, &have, on, &style);
         let secondary = d.actions.iter().find_map(|a| match a {
@@ -317,14 +344,11 @@ pub fn rows(root: &Path, shop: &Value, events: bool, out: &mut Vec<Value>) -> Re
             "Changes only the text style in game.cfg. No initialization required.".to_string()
         };
         out.push(json!({"kind":"managed","path":p,"id":d.id,"name":d.name,"version":d.version,"description":d.description,
-        "title":if wheel{"Cosmetic  /  Reviewed game extension"}else{"Cosmetic  /  Display setting"},
+        "title":if wheel||d.recipe==WINGS{"Cosmetic  /  Reviewed game extension"}else{"Cosmetic  /  Display setting"},
         "info":info,"reason":blocked,"staged":on,"stale":stale,"secondary":secondary,
-        "required":if wheel{"GT2 required"}else{"Retail 0.9.3"},"output":if wheel{""}else{&style}}))
+        "required":if wheel{"GT2 required"}else{"Retail 0.9.3"},"output":if wheel||d.recipe==WINGS{""}else{&style}}))
     }
-    if !found && shop["active"] == true {
-        return Err("Restore the matching package descriptor to manage this installation.".into());
-    }
-    Ok(!owner.is_empty())
+    Ok(!owner.is_empty()||have.contains("gtauto.wings/1"))
 }
 
 #[cfg(test)]
@@ -426,7 +450,8 @@ fn plan(root: &Path, args: &[String]) -> Result<Plan> {
     let [op, id, extra @ ..] = args else {
         return Err("Missing plan selection".into());
     };
-    let current = read(&root.join("game.exe"), 240 << 20)?;
+    let current = wings::base(root)?;
+    let wing=wings::active(root)?;let mut next_wing=wing;
     let shop = rims::info(root, &current)?;
     let on = shop["active"] == true;
     let base = fingerprint_of(root, &shop)?;
@@ -451,6 +476,11 @@ fn plan(root: &Path, args: &[String]) -> Result<Plan> {
             all.push(d);
         }
     }
+    let orphaned=detached(&have,all.iter())?;
+    if orphaned.iter().any(|d|d.id==*id) && op!="disable" {
+        return Err("Import the matching archive to install or refresh this extension.".into())
+    }
+    all.extend(orphaned);
     let mut extra_cache = 0;
     let mut mounts = 0;
     let mut tool_bytes = 0;
@@ -481,7 +511,7 @@ fn plan(root: &Path, args: &[String]) -> Result<Plan> {
     let mut page = None;
     let mut action = op.clone();
     if id == "@restore" && op == "restore" && extra.is_empty() {
-        image = on || events;
+        image = on || events || wing;next_wing=false;
         next_events = false;
         next_shop = false;
         if !owner.is_empty() {
@@ -538,7 +568,7 @@ fn plan(root: &Path, args: &[String]) -> Result<Plan> {
             return Err("Duplicate package ID.".into());
         }
         let wheel = d.recipe == WHEEL;
-        let active = if wheel { on } else { owner == d.id };
+        let active = if d.recipe==WINGS {wing}else if wheel { on } else { owner == d.id };
         if let Some(r) = reason(d, &have, active, &style) {
             return Err(r.into());
         }
@@ -555,7 +585,11 @@ fn plan(root: &Path, args: &[String]) -> Result<Plan> {
                     && extra.len() == 1 => {}
             _ => return Err("Action unavailable. Refresh the selected package.".into()),
         }
-        if wheel {
+        if d.recipe==WINGS {
+            image=true;next_wing=op=="enable";
+            if next_wing && !matches!(base.as_str(),STOCK|compatibility::PATCHED){return Err("Restore earlier Events support first.".into())}
+            message.push_str(if next_wing {"Enable GT Auto Wings. Uses installed cars and a verified renderer. Fits are saved beside the game in wings. No model cache is required."}else{"Restore factory aero. Preserve per-car wing choices and recording history."});
+        }else if wheel {
             image = true;
             next_shop = op != "disable";
             if next_shop {
@@ -611,11 +645,11 @@ fn plan(root: &Path, args: &[String]) -> Result<Plan> {
         if d.id == *id || id == "@restore" {
             continue;
         }
-        let active = (d.recipe == WHEEL && on) || (d.recipe == TEXT && owner == d.id);
+        let active = (d.recipe==WINGS && wing) || (d.recipe == WHEEL && on) || (d.recipe == TEXT && owner == d.id);
         if active {
             for need in &d.requires {
                 if (need.capability == "career.events/playback-2" && !next_events)
-                    || (need.capability == "gtauto.rims/3" && !next_shop)
+                    || (need.capability=="gtauto.wings/1" && !next_wing) || (need.capability == "gtauto.rims/3" && !next_shop)
                 {
                     return Err(format!(
                         "{} requires {}. {}",
@@ -626,7 +660,7 @@ fn plan(root: &Path, args: &[String]) -> Result<Plan> {
             }
             if let Some(c) = d.conflicts.iter().find(|c| {
                 (next_events && c.capability == "career.events/playback-2")
-                    || (next_shop && c.capability == "gtauto.rims/3")
+                    || (next_wing && c.capability=="gtauto.wings/1") || (next_shop && c.capability == "gtauto.rims/3")
             }) {
                 return Err(
                     format!("{} conflicts with {}. {}", d.name, c.capability, c.reason).into(),
@@ -645,7 +679,7 @@ fn plan(root: &Path, args: &[String]) -> Result<Plan> {
         verify(&backup, STOCK)?
     }
     let stock = 57_074_688i64;
-    let new_backup = if image && !has_backup && !legacy && (next_events || next_shop) {
+    let new_backup = if image && !has_backup && !legacy && (next_events || next_shop || next_wing) {
         stock
     } else {
         0
@@ -683,12 +717,13 @@ fn plan(root: &Path, args: &[String]) -> Result<Plan> {
         0
     };
     let cfg = optional(&root.join("game.cfg"))?;
+    let wing_delta=if wing==next_wing{0}else if next_wing{wings::size()}else{-wings::size()};
     let peak = if image {
-        new_backup + reader + candidate + extra_cache + mounts + tool_bytes
+        new_backup + reader + candidate + extra_cache + mounts + tool_bytes + wing_delta.max(0) + if next_wing||wing {8704}else{0}
     } else {
         cfg.len() as i64 + config_delta.max(0)
     };
-    let kept = new_backup
+    let kept = new_backup + wing_delta + if next_wing {if next_shop{1536}else{8704}}else{0} - if wing {if on{1536}else{8704}}else{0}
         + reader
         + extra_cache
         + if image {
@@ -716,7 +751,7 @@ fn plan(root: &Path, args: &[String]) -> Result<Plan> {
     let token = hex(&serde_json::to_vec(&(
         root,
         args,
-        hex(&current),
+        hex(&current),wing,
         shop,
         proof,
         hex(&cfg),
@@ -807,6 +842,7 @@ pub fn apply(root: &Path, args: &[String]) -> Result<()> {
             result
         }
         _ => match p.desc.ok_or("Missing descriptor")?.as_str() {
+            WINGS => wings::change(root,p.op=="enable"),
             WHEEL => rims::change(
                 root,
                 match p.op.as_str() {

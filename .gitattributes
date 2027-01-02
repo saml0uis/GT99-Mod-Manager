@@ -8,3 +8,4 @@ tools/gt99-compat/src/yaml/groups.json -text
 
 README.md -text
 tools/gt99-compat/manager/Notices/** -text
+/Release/** -text

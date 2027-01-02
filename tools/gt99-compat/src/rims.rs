@@ -42,22 +42,42 @@ fn path(root: &Path) -> PathBuf {
     root.join("GT99Manager/packages")
         .join(format!("{}.gtmod", approved()))
 }
-pub fn needs_import(root: &Path, image: &[u8]) -> Result<bool> {
-    let hash = hex(image);
-    if matches!(
-        hash.as_str(),
-        STOCK | compatibility::PATCHED | compatibility::FIRST_PATCH | INSTALLED
-    ) {
-        return Ok(false);
-    }
-    let file = receipt(root, &hash);
-    guard(&file)?;
-    if !file.try_exists()? {
-        return Ok(false);
-    }
-    let r: Value = serde_json::from_slice(&read(&file, 8192)?)?;
-    Ok(r["active"] == true && !path(root).try_exists()?)
+// When a verified installation outlives its archive, reconstruct from the
+// *installed* profile only. The concatenated code, shader and all writes have
+// pinned lengths and a digest. No path, offset or length comes from a receipt.
+// The caller still compares the complete reconstruction, including PE headers,
+// padding, state, menu and all original bytes. Installation always needs the
+// separately approved archive, including its compiler and renderer.
+struct Recovery {
+    length: usize,
+    digest: &'static str,
+    spans: &'static [(usize,usize)],
 }
+include!("recovery.in");
+
+fn installed_profile(target: &mut [u8], installed: &[u8], previous: bool) -> Result<Vec<u8>> {
+    let pin = if previous { PRIOR } else { CURRENT };
+    let first = match installed.get(0x86) {
+        Some(13) => 10,
+        Some(15) => 12,
+        _ => return Err("Unknown installed wheel layout.".into()),
+    };
+    let offset = n(installed, 0x188 + 40 * first + 20);
+    let code = installed.get(offset..offset + pin.length).ok_or("Truncated wheel layout")?;
+    let mut check = code.to_vec();
+    for &(at, len) in pin.spans {
+        check.extend_from_slice(installed.get(at..at + len).ok_or("Truncated profile")?);
+    }
+    if hex(&check) != pin.digest {
+        return Err("Installed wheel profile differs from the reviewed release. No changes made.".into());
+    }
+    for &(at, len) in pin.spans {
+        target[at..at + len].copy_from_slice(&installed[at..at + len]);
+    }
+    Ok(code.to_vec())
+}
+
+
 type Files = std::collections::BTreeMap<String, Vec<u8>>;
 fn payload(root: &Path) -> Result<Files> {
     let bytes = read(&path(root), LIMIT)?;
@@ -166,6 +186,7 @@ pub fn ensure_stock(root: &Path, stock: &[u8]) -> Result<()> {
     let old = root.join("RIMS/game.093.original");
     if !backup.try_exists()?
         && old.try_exists()?
+        && root.join("RIMS/manager-v1").is_file()
         && read(&root.join("RIMS/manager-v1"), 100)? == b"GT99 manager / rims / 1"
     {
         verify(&old, STOCK)?;
@@ -178,7 +199,7 @@ fn publish_legacy(old: &Path, next: &Path) -> Result<()> {
     super::publish(old, next)
 }
 fn construct(root: &Path, b: Vec<u8>, slot: usize, table: Vec<u8>) -> Result<Vec<u8>> {
-    construct_version(root, b, slot, table, false)
+    construct_version(root, b, slot, table, false, None)
 }
 fn construct_version(
     root: &Path,
@@ -186,7 +207,16 @@ fn construct_version(
     slot: usize,
     mut table: Vec<u8>,
     previous: bool,
+    installed: Option<&[u8]>,
 ) -> Result<Vec<u8>> {
+    let base = hex(&b);
+    if !matches!(base.as_str(), STOCK | compatibility::PATCHED)
+        || table.len() < 128 || table.len() > 170_000_000 || slot > 1 {
+        return Err("Unexpected rim build inputs".into());
+    }
+    let code = if let Some(active) = installed {
+        installed_profile(&mut b, active, previous)?
+    } else {
     let (manifest, mut code, body) = package(root)?;
     // The display-only extensions append to the pinned private.3 hook image.
     // Recreate exactly that version for verification and rollback.
@@ -196,15 +226,7 @@ fn construct_version(
             return Err("Previous renderer profile mismatch".into());
         }
     }
-    let base = hex(&b);
-    if !matches!(base.as_str(), STOCK | compatibility::PATCHED)
-        || table.len() < 128
-        || table.len() > 170_000_000
-        || !(4097..=8192).contains(&code.len())
-        || slot > 1
-    {
-        return Err("Unexpected rim build inputs".into());
-    }
+    if !(4097..=8192).contains(&code.len()) {return Err("Unexpected shop size".into())}
     // Only a shop definition is mounted. Car and texture IDs stay original.
     if &b[0x2dce66b - 0x1a00..0x2dce66b - 0x1a00 + 16] != b"gt2-classic-cars" {
         return Err("Unexpected GT2 loader".into());
@@ -248,6 +270,8 @@ fn construct_version(
             b[at + i / 2] = u8::from_str_radix(&v[i..i + 2], 16)?;
         }
     }
+    code
+    };
     let hint = b"Game    X Maker    Y A-Z";
     let h = POSITION + 12288 + table.len() - 0x183d741;
     b[0x183d73a - 0xc00..0x183d73d - 0xc00].copy_from_slice(&[0x48, 0x8d, 5]);
@@ -369,6 +393,7 @@ pub fn info(root: &Path, image: &[u8]) -> Result<Value> {
             slot,
             table.to_vec(),
             r["package"] == PREVIOUS,
+            Some(image),
         )? != image
     {
         return Err("Rim support has been modified. The game was not changed.".into());
@@ -386,11 +411,11 @@ pub fn info(root: &Path, image: &[u8]) -> Result<Value> {
     Ok(r)
 }
 pub fn state(root: &Path) -> Result<Value> {
-    info(root, &read(&root.join("game.exe"), 240 << 20)?)
+    info(root, &wings::base(root)?)
 }
 pub fn original(root: &Path) -> Result<PathBuf> {
     let state = state(root)?;
-    if fingerprint_of(root, &state)? != STOCK || state["active"] == true {
+    if fingerprint_of(root, &state)? != STOCK || state["active"] == true || wings::active(root)? {
         Ok(stock_path(root))
     } else {
         Ok(root.join("game.exe"))
@@ -769,7 +794,7 @@ fn recover(root: &Path) -> Result<()> {
     if j["version"] != 3 {
         return Err("Finish recovery with the previous Rims manager first.".into());
     }
-    let digest = hex(&read(&root.join("game.exe"), 240 << 20)?);
+    let digest = hex(&wings::base(root)?);
     let done = j["after"] == digest;
     if !done && j["before"] != digest {
         return Err(
@@ -816,7 +841,7 @@ fn publish(
     temp: &Path,
 ) -> Result<()> {
     library::idle(root)?;
-    verify(&root.join("game.exe"), previous)?;
+    if hex(&wings::base(root)?)!=previous{return Err("Game changed before publication".into());}
     verify_slots(root, prior)?;
     packages::space(root, next.len() as u64)?;
     let mut was = vec![];
@@ -908,6 +933,7 @@ pub fn switch_base(root: &Path, current: &[u8], next: Vec<u8>, remove_all: bool)
         r["slot"].as_u64().unwrap() as usize,
         table.to_vec(),
         r["package"] == PREVIOUS,
+        Some(current),
     )?;
     let sum = hex(&combined);
     let stamp = r["stamp"].take();
@@ -922,7 +948,7 @@ pub fn switch_base(root: &Path, current: &[u8], next: Vec<u8>, remove_all: bool)
 }
 
 pub fn remove(root: &Path) -> Result<()> {
-    let old = read(&root.join("game.exe"), 240 << 20)?;
+    let old = wings::base(root)?;
     let r = info(root, &old)?;
     if r["active"] != true {
         return Err("Rims are already off".into());
@@ -1008,7 +1034,7 @@ pub fn change(root: &Path, mode: &str) -> Result<()> {
     if mode == "remove" {
         return remove(root);
     }
-    let active = read(&root.join("game.exe"), 240 << 20)?;
+    let active = wings::base(root)?;
     let old = hex(&active);
     let r = info(root, &active)?;
     let on = r["active"] == true;

@@ -1,4 +1,4 @@
-# GT99 Mod Manager · standalone 0.3.0-rc.1
+# GT99 Mod Manager · standalone 0.3.0-rc.2
 
 Use a fresh Windows x64 PowerShell 7 session, Python 3.10, .NET Framework 4.8, Visual Studio 2022 Community with C++ MSVC 14.44.35207, Windows SDK, Roslyn and Rust 1.92.0 MSVC. Set CARGO_HOME to the registry cache containing the Cargo.lock dependencies. The build runs offline and uses a fresh output directory outside the repo and any retail installation.
 
@@ -10,9 +10,12 @@ This is the tested input mode. The evaluator comes from MeasureProfile.py and Ev
 
 ## Independent packages
 
-The build needs no wheel repository, wheel archive or previous manager ZIP. The only reviewed managed logic trust inputs are the two lowercase SHA-256 lines in tools/gt99-compat/src/approved.txt. They identify the complete separately released .gtmod and the compatibility profile inside it, in that order. Authorize a new digest only after reviewing its source, dependencies, assets, profile and rebuild. A descriptor, filename or package ID cannot authorize a compiler or DLL. Keep earlier receipt and renderer digests for upgrades. Archive identity includes compression and documentation. Do not recompress a published .gtmod.
+Build the manager with the checked-in pins and profiles. Neither cosmetic repository, compiler, .gtmod nor a previous Manager distribution is needed. The custom Events reader ships with the Manager. The desktop application enumerates descriptors in Mods and shows the actions for each. The trusted compatibility adapter is responsible for validation and reversible composition.
 
-The manager uses package-1 metadata and closed action schemas. A single-manifest managed-data mod can supply menu-text/1. Reviewed extensions may provide a short usage string. The wheel-shop/3 handler accepts the exact approved archive only. Import stores the archive by digest under GT99Manager/packages. Planning verifies package bytes and estimates the stage on the game drive. Apply alone may materialize the approved compiler in a temporary directory under RIMS. The original backup is shared with Events. Existing installations missing their external archive get an import-only state before full executable verification.
+- `src/approved.txt` pins both Rims digests. `src/wing-profile.in` pins Wings package, renderer and hook sites. `src/wing-glue.in` contains the reviewed MASM adapter bytes emitted by the Wings build. Paths in this section are relative to tools/gt99-compat.
+- The recovery JSON files are copies of reviewed package descriptors. A verified active layer lacking its stored .gtmod gets only a Disable action. No archive is generated or installed from these records. `manager/Recovery.py stock-game.exe reviewed-rims.gtmod` recreates the recovery spans and hashes in `src/recovery.in` on a maintainer machine.
+- Verification reads a bounded set of spans from the existing wheel layer and pins their combined digest. The adapter checks the complete reconstructed executable against the installed image before allowing a change. A missing archive does not unlock fresh installation or code execution. The previous renderer/profile pins remain for upgrades.
+- Install never accepts arbitrary executable actions. New runtime releases require source review, a build, both outer and component pins and a matching manifest. Keep earlier release archives intact.
 
 For local verification extract the ZIP alone, import the external archive from another folder in Mods and test Enable, Restore and Events on disposable data. An active combined preview or standalone private.6 package should offer Refresh after import. Compare the original backup, cache hashes and timestamps, saved purchases and stock executable on restore. Verify a modified archive fails without changing game files. Do not distribute test careers, title data or local diagnostic tools.
 

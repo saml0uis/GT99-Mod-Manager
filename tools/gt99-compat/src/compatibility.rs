@@ -129,7 +129,7 @@ pub fn restore_all(root: &Path) -> Result<()> {
 fn transition(root: &Path, install: bool, restore: bool) -> Result<()> {
     let home = root.join("EVENTS/GT99LAB");
     guard(&home)?;
-    let exe = root.join("game.exe");
+
     let backup = home.join("game.093.original");
     let reader = home.join("Reader.exe");
     if install {
@@ -154,15 +154,15 @@ fn transition(root: &Path, install: bool, restore: bool) -> Result<()> {
         .create(true)
         .truncate(false)
         .open(lock)?;
-    let shop_lock = rims::lock_if_present(root)?;
-    let current = read(&exe, 240 << 20)?;
+    let current = wings::base(root)?;
     let state = rims::info(root, &current)?;
     let with_rims = state["active"] == true;
+    let shop_lock = if with_rims { rims::lock_if_present(root)? } else { None };
     if with_rims && shop_lock.is_none() {
         return Err("Missing rim manager receipt. Recover the RIMS folder.".into());
     }
     if (fingerprint_of(root, &state)? != STOCK) == install
-        || hex(&read(&exe, 240 << 20)?) != hex(&current)
+        || hex(&wings::base(root)?) != hex(&current)
     {
         return Err("Game changed during review. Refresh first.".into());
     }

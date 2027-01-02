@@ -77,3 +77,9 @@ game.cfg
 *.mkv
 Thumbs.db
 .DS_Store
+
+# Exact approved release files only
+!/Release/
+/Release/*
+!/Release/GT99-Mod-Manager-0.3.0-rc.2-win64.zip
+!/Release/GT99-Mod-Manager-0.3.0-rc.2-win64.zip.sha256

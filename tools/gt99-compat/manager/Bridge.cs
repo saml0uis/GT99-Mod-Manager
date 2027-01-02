@@ -36,14 +36,13 @@ sealed class Inventory {
     public string[] issues;
 }
 sealed class Library {
-    public bool recoverPackage, patched, repair, earlier, modified;
+    public bool patched, repair, earlier, modified;
     public string digest, version;
     public int jsonCount;
     public string issue;
     internal bool gameOpen;
     internal void PauseForGame() {
         gameOpen = true;
-        recoverPackage = false;
         issue = "GT99 is running. Changes are paused until it closes, then the manager will refresh automatically.";
     }
     public string[] titles;

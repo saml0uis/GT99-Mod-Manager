@@ -1,0 +1,19 @@
+{
+  "format": "gt99-manager/package-1",
+  "id": "gt99.manager.wings",
+  "version": "0.1.0-rc.1",
+  "kind": "managed-logic",
+  "category": "cosmetic",
+  "managerApi": 1,
+  "name": "GT Auto Wings",
+  "description": "Cosmetic rear wings, body colour and original finishes. Fits are saved per owned car. No performance changes.",
+  "usage": "GT Auto / Shop / Others / Rear wings. LB/RB game, X make, Y type, Start finish. Fit Factory to restore.",
+  "target": "windows-0.9.3",
+  "recipe": "rear-wing-shop/1",
+  "provides": [
+    "gtauto.wings/1"
+  ],
+  "requires": [],
+  "conflicts": [],
+  "actions": []
+}
