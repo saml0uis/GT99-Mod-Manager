@@ -1,4 +1,4 @@
-# GT99 Mod Manager · standalone 0.3.0-rc.2
+# GT99 Mod Manager · standalone 0.3.0-rc.3
 
 Use a fresh Windows x64 PowerShell 7 session, Python 3.10, .NET Framework 4.8, Visual Studio 2022 Community with C++ MSVC 14.44.35207, Windows SDK, Roslyn and Rust 1.92.0 MSVC. Set CARGO_HOME to the registry cache containing the Cargo.lock dependencies. The build runs offline and uses a fresh output directory outside the repo and any retail installation.
 
@@ -10,9 +10,10 @@ This is the tested input mode. The evaluator comes from MeasureProfile.py and Ev
 
 ## Independent packages
 
-Build the manager with the checked-in pins and profiles. Neither cosmetic repository, compiler, .gtmod nor a previous Manager distribution is needed. The custom Events reader ships with the Manager. The desktop application enumerates descriptors in Mods and shows the actions for each. The trusted compatibility adapter is responsible for validation and reversible composition.
+Build the manager with the checked-in pins and profiles. The Manager builds without the cosmetic repositories, external .gtmod files or a previous Manager distribution. The custom Events reader ships with the Manager. The desktop application enumerates descriptors in Mods and shows the actions for each. The trusted compatibility adapter is responsible for validation and reversible composition.
 
 - `src/approved.txt` pins both Rims digests. `src/wing-profile.in` pins Wings package, renderer and hook sites. `src/wing-glue.in` contains the reviewed MASM adapter bytes emitted by the Wings build. Paths in this section are relative to tools/gt99-compat.
+- `src/lower-profile.in` and `src/recovery-lower.json` come from the reviewed Diffusers build. Verify both against its final .gtmod. The provider registry in `src/wings.rs` validates each supported package and the composed callback. The Manager ZIP omits the cosmetic runtimes. The original Wings composition still uses the RC2 adapter bytes.
 - The recovery JSON files are copies of reviewed package descriptors. A verified active layer lacking its stored .gtmod gets only a Disable action. No archive is generated or installed from these records. `manager/Recovery.py stock-game.exe reviewed-rims.gtmod` recreates the recovery spans and hashes in `src/recovery.in` on a maintainer machine.
 - Verification reads a bounded set of spans from the existing wheel layer and pins their combined digest. The adapter checks the complete reconstructed executable against the installed image before allowing a change. A missing archive does not unlock fresh installation or code execution. The previous renderer/profile pins remain for upgrades.
 - Install never accepts arbitrary executable actions. New runtime releases require source review, a build, both outer and component pins and a matching manifest. Keep earlier release archives intact.

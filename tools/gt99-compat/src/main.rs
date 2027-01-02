@@ -318,7 +318,7 @@ fn route(args: &[String]) -> Result<()> {
     }
     if action == "restore" && rest == ["--confirm"] {
         let state = rims::state(&root)?;
-        if wings::active(&root)? {wings::change(&root,false)?;}
+        if wings::active(&root)? {wings::change(&root,None,false)?;}
         if fingerprint_of(&root, &state)? != STOCK {
             compatibility::restore_all(&root)?;
         } else if state["active"] == true {

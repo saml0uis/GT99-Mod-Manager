@@ -1,8 +1,10 @@
-# GT99 Mod Manager 0.3.0-rc.2
+# GT99 Mod Manager 0.3.0-rc.3
 
-Standalone community release candidate for Windows x64 GT99 retail 0.9.3 and .NET Framework 4.8. The manager verifies the game executable. Use a writable installation. This unsigned ZIP includes Events support. You can launch the game and use YAML Events with no additional downloads. [Get the Windows ZIP](Release/GT99-Mod-Manager-0.3.0-rc.2-win64.zip) and check its [SHA-256](Release/GT99-Mod-Manager-0.3.0-rc.2-win64.zip.sha256).
+Standalone community release candidate for Windows x64 GT99 retail 0.9.3 and .NET Framework 4.8. The manager verifies the game executable. Use a writable installation. This unsigned ZIP includes Events support. You can launch the game and use YAML Events with no additional downloads.
 
-**GT Auto Rims 0.2.0-rc.1** and **GT Auto Wings 0.1.0-rc.1** are independent optional packages. Import either or both in any order. No Workshop or Python installation is needed to play. Both require the exact reviewed .gtmod file. Keep the ZIP wrappers outside the game.
+GT Auto Rims 0.2.0-rc.1, GT Auto Wings 0.1.0-rc.1 and GT Auto Splitters and Diffusers 0.1.0-rc.1 are independent optional packages. Import the original .gtmod files in Mods in any order. No Workshop or Python installation is needed to play. Keep ZIP wrappers outside the game.
+
+Lower aero requires GT4 donor content. Select GT Auto → Shop → Others → Cosmetics. A different front part costs 1,000 Cr. and a rear part costs 2,000 Cr. Preview with the D-pad, then press A to review the price and again to confirm. B cancels. Factory restores one slot for free. With Wings enabled the same menu includes Rear Wings. With only Wings enabled the original Rear wings entry returns.
 
 ## Install and play
 
@@ -18,7 +20,7 @@ Choose Championship and add two or more circuits. Player entry rules apply to yo
 
 ## Upgrade and recovery
 
-Keep your saves, EVENTS, MODS, RIMS, wings and GT99Manager folders in place. Install each manager version in a new folder. A verified extension with a missing stored archive can still be disabled. Reimport the original .gtmod only to refresh or enable that extension again. Unknown or changed game files still require recovery. Back up saves and wings together. Very early Rims previews 0.2.0-private.1 and .2 require removal with their original tools. Keep stored packages, receipts and the verified original backup.
+Keep your saves, EVENTS, MODS, RIMS, wings, lower and GT99Manager folders in place. Install each manager version in a new folder. A verified extension with a missing stored archive can still be disabled. Reimport the original .gtmod only to refresh or enable that extension again. Unknown or changed game files still require recovery. Back up saves, wings and lower together. Very early Rims previews 0.2.0-private.1 and .2 require removal with their original tools. Keep stored packages, receipts and the verified original backup.
 
 Disable individual mods in Mods or pause event playback in Events. Restore original removes managed executable changes and keeps native assets and saved progress. Use the matching recovery tools for unknown modified executables. Only reviewed packages can use the manager’s built-in logic handlers.
 

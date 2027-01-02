@@ -1,0 +1,24 @@
+{
+  "format": "gt99-manager/package-1",
+  "id": "gt99.manager.diffusers",
+  "version": "0.1.0-rc.1",
+  "kind": "managed-logic",
+  "category": "cosmetic",
+  "managerApi": 1,
+  "name": "GT Auto Splitters and Diffusers",
+  "description": "Front splitters and rear diffusers for compatible owned cars. Requires installed GT4 donor content. No performance changes.",
+  "usage": "GT Auto / Shop / Others / Cosmetics. Preview with the D-pad. A twice to buy. Front 1,000 Cr., rear 2,000 Cr. Factory is free.",
+  "target": "windows-0.9.3",
+  "recipe": "lower-aero-shop/1",
+  "provides": [
+    "gtauto.lower/1"
+  ],
+  "requires": [
+    {
+      "capability": "content.gt4/1",
+      "reason": "Install GT4 content for the approved donor cars."
+    }
+  ],
+  "conflicts": [],
+  "actions": []
+}

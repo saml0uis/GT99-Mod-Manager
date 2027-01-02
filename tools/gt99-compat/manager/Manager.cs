@@ -89,7 +89,7 @@ sealed partial class Manager : Form {
         SuspendLayout();
         AutoScaleDimensions = new SizeF(96,96);
         AutoScaleMode = AutoScaleMode.Dpi;
-        Text="GT99 Mod Manager   /   0.3.0-rc.2";
+        Text="GT99 Mod Manager   /   0.3.0-rc.3";
         StartPosition=FormStartPosition.CenterScreen;
         MinimumSize=new Size(480,344);
         ClientSize=new Size(962,614);
@@ -101,7 +101,7 @@ sealed partial class Manager : Form {
         top.Paint+=Stripes;
         TextAt(top,"GT99",86,14,104,54,24,Color.White,true);
         TextAt(top,"MOD MANAGER",192,21,250,41,13,Accent,true);
-        TextAt(top,"RC 1   /   0.3",562,23,195,36,10,Accent,true);
+        TextAt(top,"RC 3   /   0.3",562,23,195,36,10,Accent,true);
         play=Action(top,"Play GT99   ▶",784,19,152,44,Accent,Ink,async delegate {await Launch();});
         var game=Place(this,new Panel {BackColor=Color.White},0,82,962,78);
         build=TextAt(game,"Select an installation",26,8,325,30,12,Ink,true);
