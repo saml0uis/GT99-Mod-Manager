@@ -1,12 +1,12 @@
-# GT99 Mod Manager 0.3.0-rc.4
+# GT99 Mod Manager 0.3.0-rc.5
 
 Standalone community release candidate for Windows x64 GT99 retail 0.9.3 and .NET Framework 4.8. The manager verifies the game executable. Use a writable installation. This unsigned ZIP includes Events support. You can launch the game and use YAML Events with no additional downloads.
 
-GT Auto Rims 0.2.0-rc.1, GT Auto Wings 0.1.0-rc.1 and GT Auto Splitters and Diffusers 0.1.0-rc.2 are independent optional packages. Import the original .gtmod files in Mods in any order. No Workshop or Python installation is needed to play. Keep ZIP wrappers outside the game.
+GT Auto Rims 0.2.0-rc.1, GT Auto Wings 0.1.0-rc.1 and GT Auto Splitters and Diffusers 0.1.0-rc.3 are independent optional packages. Import the original .gtmod files in Mods in any order. No Workshop or Python installation is needed to play. Keep ZIP wrappers outside the game.
 
 Lower aero requires GT4 donor content. Select GT Auto → Shop → Others → Cosmetics. A different front part costs 1,000 Cr. and a rear part costs 2,000 Cr. Preview with the D-pad, then press A to review the price and again to confirm. B cancels. Factory restores one slot for free. With Wings enabled the same menu includes Rear Wings. With only Wings enabled the original Rear wings entry returns.
 
-**Updating an active Splitters and Diffusers RC1** — Close GT99. In this Manager choose Add mod, import the RC2 .gtmod, select the package and choose Refresh. Review and apply. This replaces the old renderer in place and keeps your selections. If the package was disabled, use Enable instead.
+**Updating an active Splitters and Diffusers RC1 or RC2** — Close GT99. In this Manager choose Add mod, import the RC3 .gtmod, select the package and choose Refresh. Review and apply. This replaces the old renderer in place and keeps your selections. If the package was disabled, use Enable instead.
 
 ## Install and play
 

@@ -19,17 +19,19 @@ pub struct Provider {
     pub descriptor:&'static [u8], pub package:&'static str, pub render:&'static str,
     pub module:&'static str, pub side:&'static str, pub bytes:i64,
     // Retired files can prove an installed state but cannot authorize an install.
-    pub retired:Option<(&'static str,&'static str)>,
+    pub retired:&'static [(&'static str,&'static str)],
 }
 pub const PROVIDERS:&[Provider]=&[
     Provider{bit:1, recipe:"rear-wing-shop/1",id:"gt99.manager.wings",capability:"gtauto.wings/1",
        descriptor:include_bytes!("recovery-wings.json"),package:APPROVED,render:RENDER,
-       module:"Wings.dll",side:"wings",bytes:SIZE,retired:None},
+       module:"Wings.dll",side:"wings",bytes:SIZE,retired:&[]},
     Provider{bit:2, recipe:"lower-aero-shop/1",id:"gt99.manager.diffusers",capability:"gtauto.lower/1",
        descriptor:include_bytes!("recovery-lower.json"),package:LOWER_PACKAGE,render:LOWER_RENDER,
        module:"Lower.dll",side:"lower",bytes:LOWER_SIZE,
-       retired:Some(("e2a9a86ced9a448874856ef54bcbd6e869ce0a31b955c9c1e27a7c3b983e96dd",
-                     "ac790f6bb23b597c78f5e8352c3531505590d6a4c18e18552bbf51a30a6055ef"))},
+       retired:&[("e2a9a86ced9a448874856ef54bcbd6e869ce0a31b955c9c1e27a7c3b983e96dd",
+                     "ac790f6bb23b597c78f5e8352c3531505590d6a4c18e18552bbf51a30a6055ef"),
+                    ("40e69cfd922db6ac1f9a54887f2c5ba12414aa7eb2766422f05a523e938294ff",
+                     "d359a8bcd16e22f3c222707f0d967b33d10db77720e41479bb7326d220a6376d")]},
 ];
 pub fn provider(recipe:&str)->Option<&'static Provider>{PROVIDERS.iter().find(|p|p.recipe==recipe)}
 pub fn size(mask:u8)->i64{PROVIDERS.iter().filter(|p|mask&p.bit!=0).map(|p|p.bytes).sum()}
@@ -165,11 +167,15 @@ pub fn base(root:&Path)->Result<Vec<u8>>{
     let data=read(&root.join("game.exe"),240<<20)?;
     Ok(split(&data)?.map(|v|v.0).unwrap_or(data))
 }
-pub fn stale(root:&Path,p:&Provider)->Result<bool>{
+pub fn previous(root:&Path,p:&Provider)->Result<Option<&'static str>>{
     let sha=hex(&read(&path(root,p),rims::LIMIT)?);
-    if sha==p.render{return Ok(false)}
-    expect(p.retired.is_some_and(|(_,old)|old==sha))?;
-    Ok(true)
+    if sha==p.render{return Ok(None)}
+    let old=p.retired.iter().find(|(_,old)|*old==sha).map(|pair|pair.1);
+    expect(old.is_some())?;
+    Ok(old)
+}
+pub fn stale(root:&Path,p:&Provider)->Result<bool>{
+    Ok(previous(root,p)?.is_some())
 }
 fn verify_modules(root:&Path,mask:u8)->Result<()>{
     for p in PROVIDERS.iter().filter(|p|p.bit&mask!=0){stale(root,p)?;}

@@ -1,7 +1,7 @@
 {
   "format": "gt99-manager/package-1",
   "id": "gt99.manager.diffusers",
-  "version": "0.1.0-rc.2",
+  "version": "0.1.0-rc.3",
   "kind": "managed-logic",
   "category": "cosmetic",
   "managerApi": 1,

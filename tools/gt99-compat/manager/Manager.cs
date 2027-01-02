@@ -89,7 +89,7 @@ sealed partial class Manager : Form {
         SuspendLayout();
         AutoScaleDimensions = new SizeF(96,96);
         AutoScaleMode = AutoScaleMode.Dpi;
-        Text="GT99 Mod Manager   /   0.3.0-rc.4";
+        Text="GT99 Mod Manager   /   0.3.0-rc.5";
         StartPosition=FormStartPosition.CenterScreen;
         MinimumSize=new Size(480,344);
         ClientSize=new Size(962,614);

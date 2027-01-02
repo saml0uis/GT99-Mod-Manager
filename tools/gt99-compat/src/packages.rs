@@ -162,7 +162,7 @@ fn files(root: &Path) -> Result<Vec<PathBuf>> {
     const RETIRED: &str = "fd29aa0847c2215ffb081bc2805949cad9e1b03ded0be6ba2006ce9b5cd75d2c.gtmod";
     let mut paths = library::list(&store(root), "gtmod")?;
     paths.retain(|path| path.file_name().and_then(|n|n.to_str())!=Some(RETIRED) &&
-        !wings::PROVIDERS.iter().any(|p|p.retired.is_some_and(|(old,_)|
+        !wings::PROVIDERS.iter().any(|p|p.retired.iter().any(|&(old,_)|
             path.file_stem().and_then(|n|n.to_str())==Some(old))));
     Ok(paths)
 }
@@ -588,8 +588,8 @@ fn plan(root: &Path, args: &[String]) -> Result<Plan> {
             "refresh" if active && wheel && rims::stale(root, &shop) && extra.is_empty() => {}
             "refresh" if active && extra.is_empty() && wings::provider(&d.recipe).is_some() => {
                 let p=wings::provider(&d.recipe).unwrap();
-                if !wings::stale(root,p)? {return Err("Already current.".into())}
-                let old=p.retired.ok_or("Missing previous revision")?.1;
+                // Bind the review token to the specific old revision being refreshed.
+                let old=wings::previous(root,p)?.ok_or("Already current.")?;
                 proof.push(old.to_owned());
                 replacement=Some((p.bytes,root.join("GT99Manager").join(p.module).metadata()?.len() as i64));
             }
