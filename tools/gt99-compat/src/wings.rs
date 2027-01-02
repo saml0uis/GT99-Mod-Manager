@@ -18,14 +18,18 @@ pub struct Provider {
     pub bit:u8, pub recipe:&'static str, pub id:&'static str, pub capability:&'static str,
     pub descriptor:&'static [u8], pub package:&'static str, pub render:&'static str,
     pub module:&'static str, pub side:&'static str, pub bytes:i64,
+    // Retired files can prove an installed state but cannot authorize an install.
+    pub retired:Option<(&'static str,&'static str)>,
 }
 pub const PROVIDERS:&[Provider]=&[
     Provider{bit:1, recipe:"rear-wing-shop/1",id:"gt99.manager.wings",capability:"gtauto.wings/1",
        descriptor:include_bytes!("recovery-wings.json"),package:APPROVED,render:RENDER,
-       module:"Wings.dll",side:"wings",bytes:SIZE},
+       module:"Wings.dll",side:"wings",bytes:SIZE,retired:None},
     Provider{bit:2, recipe:"lower-aero-shop/1",id:"gt99.manager.diffusers",capability:"gtauto.lower/1",
        descriptor:include_bytes!("recovery-lower.json"),package:LOWER_PACKAGE,render:LOWER_RENDER,
-       module:"Lower.dll",side:"lower",bytes:LOWER_SIZE},
+       module:"Lower.dll",side:"lower",bytes:LOWER_SIZE,
+       retired:Some(("e2a9a86ced9a448874856ef54bcbd6e869ce0a31b955c9c1e27a7c3b983e96dd",
+                     "ac790f6bb23b597c78f5e8352c3531505590d6a4c18e18552bbf51a30a6055ef"))},
 ];
 pub fn provider(recipe:&str)->Option<&'static Provider>{PROVIDERS.iter().find(|p|p.recipe==recipe)}
 pub fn size(mask:u8)->i64{PROVIDERS.iter().filter(|p|mask&p.bit!=0).map(|p|p.bytes).sum()}
@@ -161,9 +165,44 @@ pub fn base(root:&Path)->Result<Vec<u8>>{
     let data=read(&root.join("game.exe"),240<<20)?;
     Ok(split(&data)?.map(|v|v.0).unwrap_or(data))
 }
+pub fn stale(root:&Path,p:&Provider)->Result<bool>{
+    let sha=hex(&read(&path(root,p),rims::LIMIT)?);
+    if sha==p.render{return Ok(false)}
+    expect(p.retired.is_some_and(|(_,old)|old==sha))?;
+    Ok(true)
+}
 fn verify_modules(root:&Path,mask:u8)->Result<()>{
-    for p in PROVIDERS.iter().filter(|p|p.bit&mask!=0){verify(&path(root,p),p.render)?}
+    for p in PROVIDERS.iter().filter(|p|p.bit&mask!=0){stale(root,p)?;}
     Ok(())
+}
+fn payload(root:&Path,p:&Provider)->Result<Vec<u8>>{
+    let pkg=read(&root.join("GT99Manager/packages").join(format!("{}.gtmod",p.package)),rims::LIMIT)?;
+    expect(hex(&pkg)==p.package)?;
+    let dll=modfile::pack::reviewed_members(&pkg)?.remove(p.module).ok_or("Missing renderer")?;
+    expect(hex(&dll)==p.render && dll.len() as i64==p.bytes)?;
+    Ok(dll)
+}
+// Called under the normal transaction lock. The loader ABI is unchanged.
+// Verify both revisions before the one same-directory atomic publication.
+pub fn refresh(root:&Path,p:&Provider)->Result<()>{
+    let game=root.join("game.exe");
+    let raw=read(&game,240<<20)?;
+    let (_,mask)=split(&raw)?.ok_or("Missing provider")?;
+    verify_modules(root,mask)?;
+    expect(mask&p.bit!=0 && stale(root,p)?)?;
+    let dst=path(root,p);
+    let tmp=dst.with_extension(format!("{}.update",std::process::id()));
+    absent(&tmp)?;
+    put(&tmp,&payload(root,p)?)?;
+    let result=(||->Result<()>{
+        verify(&tmp,p.render)?;
+        verify(&game,&hex(&raw))?;
+        expect(stale(root,p)?)?;
+        fs::rename(&tmp,&dst)?;
+        Ok(())
+    })();
+    if result.is_err() && verify(&tmp,p.render).is_ok(){let _=fs::remove_file(&tmp);}
+    result
 }
 pub fn commit(root:&Path,old:&str,next:&[u8])->Result<()>{
     if !active(root)?{return transaction::publish(root,old,next)}
@@ -196,10 +235,7 @@ pub fn change(root:&Path,recipe:Option<&str>,on:bool)->Result<()>{
     };
     if on {
         let p=provider(recipe.unwrap()).ok_or("Missing provider")?;
-        let pkg=read(&root.join("GT99Manager/packages").join(format!("{}.gtmod",p.package)),rims::LIMIT)?;
-        expect(hex(&pkg)==p.package)?;
-        let dll=modfile::pack::reviewed_members(&pkg)?.remove(p.module).ok_or("Missing renderer")?;
-        expect(hex(&dll)==p.render && dll.len() as i64==p.bytes)?;
+        let dll=payload(root,p)?;
         if state["active"]==true||digest!=STOCK{verify(&rims::stock_path(root),STOCK)?}else{rims::ensure_stock(root,&base)?}
         let side=root.join(p.side);guard(&side)?;fs::create_dir_all(side)?;
         let runtime=path(root,p);
@@ -213,7 +249,7 @@ pub fn change(root:&Path,recipe:Option<&str>,on:bool)->Result<()>{
         transaction::publish(root,&hex(&raw),&image)?;
         for p in PROVIDERS.iter().filter(|p|was&p.bit!=0 && next&p.bit==0){
             let runtime=path(root,p);
-            if verify(&runtime,p.render).is_ok(){let _=fs::remove_file(&runtime);}
+            if stale(root,p).is_ok(){let _=fs::remove_file(&runtime);}
         }
     }
     Ok(())

@@ -161,7 +161,9 @@ fn files(root: &Path) -> Result<Vec<PathBuf>> {
     // not executable authority in this release or a second mod in the list.
     const RETIRED: &str = "fd29aa0847c2215ffb081bc2805949cad9e1b03ded0be6ba2006ce9b5cd75d2c.gtmod";
     let mut paths = library::list(&store(root), "gtmod")?;
-    paths.retain(|p| p.file_name().and_then(|n| n.to_str()) != Some(RETIRED));
+    paths.retain(|path| path.file_name().and_then(|n|n.to_str())!=Some(RETIRED) &&
+        !wings::PROVIDERS.iter().any(|p|p.retired.is_some_and(|(old,_)|
+            path.file_stem().and_then(|n|n.to_str())==Some(old))));
     Ok(paths)
 }
 pub fn import(root: &Path, path: &Path) -> Result<Option<PathBuf>> {
@@ -332,13 +334,15 @@ pub fn rows(root: &Path, shop: &Value, events: bool, out: &mut Vec<Value>) -> Re
         } else {
             owner == d.id
         };
-        let stale = wheel && rims::stale(root, shop);
+        let update=on && cosmetic.is_some_and(|p|wings::stale(root,p).unwrap_or(false));
+        let stale = update || (wheel && rims::stale(root, shop));
         let blocked = reason(d, &have, on, &style);
         let secondary = d.actions.iter().find_map(|a| match a {
             Action::Refresh { .. } if stale => Some("refresh"),
             Action::Settings { .. } if on => Some("settings"),
             _ => None,
         });
+        let secondary=if update{Some("refresh")}else{secondary};
         let info = if let Some(usage) = &d.usage {
             usage.clone()
         } else if wheel {
@@ -486,6 +490,7 @@ fn plan(root: &Path, args: &[String]) -> Result<Plan> {
         return Err("Import the matching archive to install or refresh this extension.".into())
     }
     all.extend(orphaned);
+    let mut replacement=None;
     let mut extra_cache = 0;
     let mut mounts = 0;
     let mut tool_bytes = 0;
@@ -581,6 +586,13 @@ fn plan(root: &Path, args: &[String]) -> Result<Plan> {
             "enable" if !active && extra.is_empty() => {}
             "disable" if active && extra.is_empty() => {}
             "refresh" if active && wheel && rims::stale(root, &shop) && extra.is_empty() => {}
+            "refresh" if active && extra.is_empty() && wings::provider(&d.recipe).is_some() => {
+                let p=wings::provider(&d.recipe).unwrap();
+                if !wings::stale(root,p)? {return Err("Already current.".into())}
+                let old=p.retired.ok_or("Missing previous revision")?.1;
+                proof.push(old.to_owned());
+                replacement=Some((p.bytes,root.join("GT99Manager").join(p.module).metadata()?.len() as i64));
+            }
             "settings"
                 if active
                     && !wheel
@@ -591,8 +603,10 @@ fn plan(root: &Path, args: &[String]) -> Result<Plan> {
             _ => return Err("Action unavailable. Refresh the selected package.".into()),
         }
         if let Some(p)=wings::provider(&d.recipe) {
-            image=true;
-            if op=="enable" {
+            image=replacement.is_none();
+            if op=="refresh" {
+                message=format!("Refresh {} to {}. Only the verified renderer changes. The game, saves and installed choices stay in place.",d.name,d.version);
+            }else if op=="enable" {
                 if !matches!(base.as_str(),STOCK|compatibility::PATCHED){return Err("Restore earlier Events support first.".into())}
                 next_mask|=p.bit;
                 message=format!("Enable {}. Uses installed content. Choices stay beside the game in {}. Other selections stay active.",d.name,p.side);
@@ -751,6 +765,7 @@ fn plan(root: &Path, args: &[String]) -> Result<Plan> {
         }
         - retired_reader
         + config_delta;
+    let (peak,kept)=replacement.map_or((peak,kept),|(new,old)|(new,new-old));
     let mut stamps = vec![];
     for t in ["gt1/gt1", "gt2/gt2", "gt2/meta", "gt3/gt3", "gt4/gt4"] {
         let p = root.join(format!("content/{t}/index.ovi"));
@@ -853,6 +868,7 @@ pub fn apply(root: &Path, args: &[String]) -> Result<()> {
             result
         }
         _ => match p.desc.ok_or("Missing descriptor")?.as_str() {
+            r if p.op=="refresh" && wings::provider(r).is_some()=>wings::refresh(root,wings::provider(r).unwrap()),
             r if wings::provider(r).is_some() => wings::change(root,Some(r),p.op=="enable"),
             WHEEL => rims::change(
                 root,

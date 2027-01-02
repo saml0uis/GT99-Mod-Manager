@@ -1,4 +1,4 @@
-# GT99 Mod Manager · standalone 0.3.0-rc.3
+# GT99 Mod Manager · standalone 0.3.0-rc.4
 
 Use a fresh Windows x64 PowerShell 7 session, Python 3.10, .NET Framework 4.8, Visual Studio 2022 Community with C++ MSVC 14.44.35207, Windows SDK, Roslyn and Rust 1.92.0 MSVC. Set CARGO_HOME to the registry cache containing the Cargo.lock dependencies. The build runs offline and uses a fresh output directory outside the repo and any retail installation.
 
