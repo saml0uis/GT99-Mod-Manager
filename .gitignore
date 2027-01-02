@@ -83,3 +83,5 @@ Thumbs.db
 /Release/*
 !/Release/GT99-Mod-Manager-0.3.0-rc.2-win64.zip
 !/Release/GT99-Mod-Manager-0.3.0-rc.2-win64.zip.sha256
+!/Release/GT99-Mod-Manager-0.3.0-rc.5-win64.zip
+!/Release/GT99-Mod-Manager-0.3.0-rc.5-win64.zip.sha256
